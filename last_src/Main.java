@@ -1,22 +1,22 @@
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Scanner;
-import java.util.HashMap;
-import java.util.Map;
+
 /*
  * Program Toko Media Digital - contoh INTERFACE vs ABSTRACT CLASS
  *
  * ABSTRACT CLASS : Media_Digital, Video, Audio
- *   -> punya atribut + method biasa + method abstract (hitungHarga)
+ *   -> punya atribut, method biasa, dan method abstract (hitungHarga)
  * INTERFACE      : Dapat_Diputar, Dapat_Diunduh
- *   -> hanya kontrak method, bisa dipakai banyak class sekaligus
+ *   -> mendefinisikan kontrak perilaku yang bisa diimplementasikan
+ *      oleh banyak class sekaligus
  */
 public class Main {
 
     public static void main(String[] args) {
         Scanner input = new Scanner(System.in);
 
-        // Variabel untuk menyimpan data
+        // Membuat objek dari setiap jenis media
         Film film = new Film("Laskar Pelangi", "Riri Riza", 1800.5f, "MP4",
                 LocalDate.of(2026, 3, 10), 35000f,
                 125, "1080p", "16:9",
@@ -37,12 +37,15 @@ public class Main {
                 60, 128, "Stereo",
                 "Budi Santoso", "Hiburan", 15);
 
+        // Menyimpan objek media dalam array dan riwayat transaksi dalam ArrayList
         Media_Digital[] daftar = {film, musik, anime, podcast};
         ArrayList<Transaksi> riwayat = new ArrayList<>();
-        Map<String, Media_Digital> katalog = new HashMap<>();
+
+        // Membuat katalog dan memasukkan seluruh media ke dalamnya
+        KatalogMedia katalog = new KatalogMedia();
 
         for (Media_Digital media : daftar) {
-            katalog.put(media.getJudul(), media);
+            katalog.tambahMedia(media);
         }
 
         int pilihan;
@@ -54,7 +57,7 @@ public class Main {
             System.out.println("4. Beli media");
             System.out.println("5. Lihat riwayat transaksi");
             System.out.println("6. Perbedaan Abstract Class vs Interface");
-            System.out.println("7. Cari media"); // menu baru hash map
+            System.out.println("7. Cari media");
             System.out.println("0. Keluar");
             System.out.print("Pilih menu: ");
             pilihan = bacaAngka(input);
@@ -66,7 +69,8 @@ public class Main {
                 int no = pilihMedia(input, daftar);
                 if (no != -1) {
                     Media_Digital m = daftar[no];
-                    // Cek apakah media ini mengimplementasikan interface Dapat_Diputar
+
+                    // Cek apakah media mengimplementasikan interface Dapat_Diputar
                     if (m instanceof Dapat_Diputar) {
                         Dapat_Diputar p = (Dapat_Diputar) m;
                         p.putar();
@@ -80,7 +84,8 @@ public class Main {
                 int no = pilihMedia(input, daftar);
                 if (no != -1) {
                     Media_Digital m = daftar[no];
-                    // Tidak semua media mengimplementasikan Dapat_Diunduh
+
+                    // Cek apakah media mengimplementasikan interface Dapat_Diunduh
                     if (m instanceof Dapat_Diunduh) {
                         ((Dapat_Diunduh) m).unduh();
                     } else {
@@ -95,12 +100,14 @@ public class Main {
                     String metode = input.nextLine().trim();
                     String id = "TRX-" + String.format("%03d", Transaksi.getJumlahTransaksi() + 1);
 
+                    // Membuat transaksi berdasarkan metode pembayaran
                     Transaksi t;
                     if (metode.isEmpty()) {
                         t = new Transaksi(id, LocalDate.now(), daftar[no]);
                     } else {
                         t = new Transaksi(id, LocalDate.now(), daftar[no], metode);
                     }
+
                     riwayat.add(t);
                     System.out.println("\nTransaksi berhasil!");
                     t.tampilkanInfo();
@@ -111,23 +118,27 @@ public class Main {
                     System.out.println("Belum ada transaksi.");
                 } else {
                     double totalSemua = 0;
+
+                    // Menampilkan seluruh transaksi dan menghitung total pendapatan
                     for (Transaksi t : riwayat) {
                         System.out.println();
                         t.tampilkanInfo();
                         totalSemua += t.getTotal();
                     }
+
                     System.out.println("\nJumlah transaksi : " + riwayat.size());
                     System.out.println("Total pendapatan : Rp" + String.format("%,.0f", totalSemua));
                 }
 
             } else if (pilihan == 6) {
                 tampilPerbedaan();
-            
+
             } else if (pilihan == 7) {
                 System.out.print("Masukkan judul media: ");
                 String judul = input.nextLine();
 
-                Media_Digital hasil = katalog.get(judul);
+                // Mencari media berdasarkan judul melalui KatalogMedia
+                Media_Digital hasil = katalog.cariMedia(judul);
 
                 if (hasil != null) {
                     System.out.println("\nMedia ditemukan!");
@@ -146,15 +157,22 @@ public class Main {
         input.close();
     }
 
-    // Membaca angka dari pengguna (ulang sampai benar-benar angka)
+    // Membaca angka dari pengguna menggunakan Exception Handling
     static int bacaAngka(Scanner input) {
-        while (!input.hasNextInt()) {
-            System.out.print("Masukkan angka: ");
-            input.next();
+        while (true) {
+            try {
+                System.out.print("Masukkan angka: ");
+
+                String teks = input.nextLine();
+                int angka = Integer.parseInt(teks.trim());
+
+                return angka;
+
+            } catch (NumberFormatException e) {
+                System.out.println("Input tidak valid!");
+                System.out.println("Silakan masukkan angka yang benar.");
+            }
         }
-        int angka = input.nextInt();
-        input.nextLine();
-        return angka;
     }
 
     // Menampilkan daftar media beserta kemampuannya
@@ -163,10 +181,12 @@ public class Main {
         for (int i = 0; i < daftar.length; i++) {
             Media_Digital m = daftar[i];
             String fitur = "";
+
             if (m instanceof Dapat_Diputar) fitur += "[Putar] ";
             if (m instanceof Dapat_Diunduh) fitur += "[Unduh]";
+
             System.out.println((i + 1) + ". " + m.getJudul() + " " + fitur);
-            m.tampilkanInfo();   // method biasa dari abstract class
+            m.tampilkanInfo();   // Memanggil method dari abstract class
             System.out.println();
         }
     }
@@ -176,15 +196,19 @@ public class Main {
         for (int i = 0; i < daftar.length; i++) {
             System.out.println((i + 1) + ". " + daftar[i].getJudul());
         }
+
         System.out.print("Pilih nomor media: ");
         int no = bacaAngka(input);
+
         if (no < 1 || no > daftar.length) {
             System.out.println("Nomor media tidak valid.");
             return -1;
         }
+
         return no - 1;
     }
 
+    // Menampilkan perbedaan Abstract Class dan Interface
     static void tampilPerbedaan() {
         System.out.println("\n--- Abstract Class vs Interface ---");
         System.out.println("Abstract Class (Media_Digital, Video, Audio):");
