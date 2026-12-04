@@ -59,6 +59,7 @@ public class Main {
             System.out.println("6. Perbedaan Abstract Class vs Interface");
             System.out.println("7. Cari media");
             System.out.println("0. Keluar");
+            System.out.println();
             System.out.print("Pilih menu: ");
             pilihan = bacaAngka(input);
 
@@ -161,8 +162,6 @@ public class Main {
     static int bacaAngka(Scanner input) {
         while (true) {
             try {
-                System.out.print("Masukkan angka: ");
-
                 String teks = input.nextLine();
                 int angka = Integer.parseInt(teks.trim());
 
