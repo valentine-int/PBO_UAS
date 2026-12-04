@@ -1,0 +1,40 @@
+System.out.println("\n--- Tambah Media Baru ---");
+                System.out.println("Pilih jenis media: 1. Film  2. Musik");
+                System.out.print("Pilihan (1/2): ");
+                int jenis = bacaAngka(input);
+
+                System.out.print("Judul: ");
+                String judul = input.nextLine();
+                System.out.print("Kreator/Artis: ");
+                String kreator = input.nextLine();
+                System.out.print("Ukuran File (MB): ");
+                float ukuran = input.nextFloat();
+                input.nextLine();
+                System.out.print("Format (contoh: MP4/MP3/MOV): ");
+                String format = input.nextLine();
+                System.out.print("Harga (Rp): ");
+                float harga = input.nextFloat();
+                input.nextLine();
+
+                if (jenis == 1) {
+                    System.out.print("Durasi (menit): ");
+                    int durasi = bacaAngka(input);
+                    System.out.print("Resolusi (contoh: 1080p): ");
+                    String resolusi = input.nextLine();
+
+                    Film filmBaru = new Film(judul, kreator, ukuran, format, LocalDate.now(), harga, durasi, resolusi, "16:9", "Umum", 2026, 4.0f);
+                    daftar.add(filmBaru);
+                    System.out.println("Film baru berhasil ditambahkan!");
+                } else if (jenis == 2) {
+                    System.out.print("Durasi (menit): ");
+                    int durasi = bacaAngka(input);
+                    System.out.print("Bitrate (kbps): ");
+                    int bitrate = bacaAngka(input);
+
+                    Musik musikBaru = new Musik(judul, kreator, ukuran, format, LocalDate.now(), harga, durasi, bitrate, "Stereo", kreator, "Pop", 2026);
+                    daftar.add(musikBaru);
+                    System.out.println("Musik baru berhasil ditambahkan!");
+                } else {
+                    System.out.println("Jenis media tidak valid.");
+                }
+                updateKatalog(daftar, katalog); // Perbarui Hash Map
