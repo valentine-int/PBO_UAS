@@ -683,12 +683,11 @@ public class TokoMediaGUI extends JFrame
 
     @Override
     public void onUnduh(Media_Digital media) {
-        String hasil = service.unduhMedia(media);
-        tampilkanStatus(hasil);
-        int tipePesan = (media instanceof Dapat_Diunduh)
-                ? JOptionPane.INFORMATION_MESSAGE
-                : JOptionPane.WARNING_MESSAGE;
-        JOptionPane.showMessageDialog(this, hasil, "Interface Dapat_Diunduh", tipePesan);
+        DownloadDialog dialog = new DownloadDialog(this, media, service, () -> onPutar(media));
+        dialog.setVisible(true);
+        if (dialog.getHasilLog() != null && !dialog.getHasilLog().isEmpty()) {
+            tampilkanStatus(dialog.getHasilLog());
+        }
     }
 
     @Override
