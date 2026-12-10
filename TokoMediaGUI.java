@@ -7,6 +7,7 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
@@ -23,6 +24,8 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.RenderingHints;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,11 +34,12 @@ import java.util.Map;
  * Antarmuka GUI interaktif untuk Toko Media Digital berbasis Java Swing.
  * Menerapkan konsep PBO:
  * - Inheritance (extends JFrame)
- * - Composition (memiliki KatalogService, MediaCardPanel, TambahMediaDialog)
- * - Interface & Polymorphism (MediaCardPanel.MediaActionListener & Media_Digital)
+ * - Composition (memiliki KatalogService, MediaCardPanel, TambahMediaDialog, SpotifyPlayerPanel)
+ * - Interface & Polymorphism (MediaCardPanel.MediaActionListener, SpotifyPlayerPanel.PlayerStateListener & Media_Digital)
  * - Encapsulation & Collection melalui KatalogService
  */
-public class TokoMediaGUI extends JFrame implements MediaCardPanel.MediaActionListener {
+public class TokoMediaGUI extends JFrame
+        implements MediaCardPanel.MediaActionListener, SpotifyPlayerPanel.PlayerStateListener {
 
     // Palet warna mengikuti referensi (soft off-white, dark olive, lime accent, charcoal banner)
     private static final Color BG_PAGE = new Color(245, 246, 242);
@@ -65,12 +69,20 @@ public class TokoMediaGUI extends JFrame implements MediaCardPanel.MediaActionLi
     private final JPanel listTransaksiContainer = new JPanel();
     private final JLabel lblRingkasanTransaksi = new JLabel();
 
-    // Komponen navigasi bawah
+    // Komponen navigasi bawah & Spotify Player
     private final Map<String, JButton> tombolNav = new HashMap<>();
+    private final SpotifyPlayerPanel playerPanel;
+    private final JPanel miniPlayerBar = new JPanel(new BorderLayout(8, 4));
+    private final JLabel lblMiniJudul = new JLabel("Tidak ada media diputar");
+    private final JLabel lblMiniWaktu = new JLabel("00:00 / 00:00");
+    private final JProgressBar miniProgress = new JProgressBar(0, 100);
+    private final JButton btnMiniPlay = new JButton("Putar");
+    private String tabAktif = "BERANDA";
 
     public TokoMediaGUI() {
         super("Toko Media Digital - PBO GUI");
         this.service = new KatalogService(Main.FILE_JSON);
+        this.playerPanel = new SpotifyPlayerPanel(service, this);
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(470, 820);
@@ -79,15 +91,27 @@ public class TokoMediaGUI extends JFrame implements MediaCardPanel.MediaActionLi
         getContentPane().setBackground(BG_PAGE);
         setLayout(new BorderLayout());
 
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                playerPanel.shutdown();
+            }
+        });
+
         add(buatHeader(), BorderLayout.NORTH);
 
         mainContentPanel.setBackground(BG_PAGE);
         mainContentPanel.add(buatTabBeranda(), "BERANDA");
+        mainContentPanel.add(playerPanel, "PLAYER");
         mainContentPanel.add(buatTabTransaksi(), "TRANSAKSI");
         mainContentPanel.add(buatTabInfoOOP(), "INFO_OOP");
         add(mainContentPanel, BorderLayout.CENTER);
 
-        add(buatBottomNav(), BorderLayout.SOUTH);
+        JPanel southContainer = new JPanel(new BorderLayout());
+        southContainer.setBackground(BG_PAGE);
+        southContainer.add(buatMiniPlayerBar(), BorderLayout.NORTH);
+        southContainer.add(buatBottomNav(), BorderLayout.SOUTH);
+        add(southContainer, BorderLayout.SOUTH);
 
         pilihTab("BERANDA");
         muatUlangDaftarMedia();
@@ -428,14 +452,72 @@ public class TokoMediaGUI extends JFrame implements MediaCardPanel.MediaActionLi
         return card;
     }
 
+    private JPanel buatMiniPlayerBar() {
+        miniPlayerBar.setBackground(HERO_DARK);
+        miniPlayerBar.setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 14));
+        miniPlayerBar.setVisible(false);
+        miniPlayerBar.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+
+        JPanel info = new JPanel();
+        info.setOpaque(false);
+        info.setLayout(new BoxLayout(info, BoxLayout.Y_AXIS));
+
+        lblMiniJudul.setFont(new Font("SansSerif", Font.BOLD, 12));
+        lblMiniJudul.setForeground(Color.WHITE);
+
+        lblMiniWaktu.setFont(new Font("Monospaced", Font.PLAIN, 10));
+        lblMiniWaktu.setForeground(new Color(185, 190, 178));
+
+        info.add(lblMiniJudul);
+        info.add(lblMiniWaktu);
+        info.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                pilihTab("PLAYER");
+            }
+        });
+
+        JPanel btns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        btns.setOpaque(false);
+
+        btnMiniPlay.setBackground(LIME_ACCENT);
+        btnMiniPlay.setForeground(HERO_DARK);
+        btnMiniPlay.setFocusPainted(false);
+        btnMiniPlay.setFont(new Font("SansSerif", Font.BOLD, 11));
+        btnMiniPlay.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
+        btnMiniPlay.addActionListener(e -> playerPanel.togglePlayPause());
+
+        JButton btnMiniOpen = new JButton("Buka");
+        btnMiniOpen.setBackground(new Color(52, 56, 46));
+        btnMiniOpen.setForeground(Color.WHITE);
+        btnMiniOpen.setFocusPainted(false);
+        btnMiniOpen.setFont(new Font("SansSerif", Font.BOLD, 11));
+        btnMiniOpen.setBorder(BorderFactory.createEmptyBorder(5, 10, 5, 10));
+        btnMiniOpen.addActionListener(e -> pilihTab("PLAYER"));
+
+        btns.add(btnMiniPlay);
+        btns.add(btnMiniOpen);
+
+        miniProgress.setPreferredSize(new Dimension(100, 4));
+        miniProgress.setForeground(LIME_ACCENT);
+        miniProgress.setBackground(new Color(58, 62, 52));
+        miniProgress.setBorderPainted(false);
+
+        miniPlayerBar.add(info, BorderLayout.CENTER);
+        miniPlayerBar.add(btns, BorderLayout.EAST);
+        miniPlayerBar.add(miniProgress, BorderLayout.SOUTH);
+        return miniPlayerBar;
+    }
+
     private JPanel buatBottomNav() {
-        JPanel nav = new JPanel(new GridLayout(1, 3, 6, 0));
+        JPanel nav = new JPanel(new GridLayout(1, 4, 6, 0));
         nav.setBackground(CARD_WHITE);
         nav.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(1, 0, 0, 0, BORDER_SOFT),
                 BorderFactory.createEmptyBorder(8, 12, 10, 12)));
 
         nav.add(buatTombolNav("Beranda", "BERANDA"));
+        nav.add(buatTombolNav("Player", "PLAYER"));
         nav.add(buatTombolNav("Transaksi", "TRANSAKSI"));
         nav.add(buatTombolNav("Info OOP", "INFO_OOP"));
         return nav;
@@ -453,6 +535,7 @@ public class TokoMediaGUI extends JFrame implements MediaCardPanel.MediaActionLi
     }
 
     private void pilihTab(String key) {
+        tabAktif = key;
         cardLayout.show(mainContentPanel, key);
         for (Map.Entry<String, JButton> entry : tombolNav.entrySet()) {
             boolean aktif = entry.getKey().equals(key);
@@ -463,6 +546,8 @@ public class TokoMediaGUI extends JFrame implements MediaCardPanel.MediaActionLi
         if ("TRANSAKSI".equals(key)) {
             muatUlangTransaksi();
         }
+        // Sembunyikan mini-player saat berada di tab Player penuh
+        miniPlayerBar.setVisible(!"PLAYER".equals(key) && !"Tidak ada media diputar".equals(lblMiniJudul.getText()));
     }
 
     private void muatUlangDaftarMedia() {
@@ -566,9 +651,34 @@ public class TokoMediaGUI extends JFrame implements MediaCardPanel.MediaActionLi
     // Implementasi Interface MediaCardPanel.MediaActionListener
     @Override
     public void onPutar(Media_Digital media) {
-        String hasil = service.putarMedia(media);
-        tampilkanStatus(hasil.replace("\n", " | "));
-        JOptionPane.showMessageDialog(this, hasil, "Interface Dapat_Diputar", JOptionPane.INFORMATION_MESSAGE);
+        playerPanel.playMedia(media);
+        pilihTab("PLAYER");
+    }
+
+    // Implementasi Interface SpotifyPlayerPanel.PlayerStateListener
+    @Override
+    public void onStateChanged(Media_Digital currentMedia, boolean isPlaying, int elapsedSec, int totalSec, String oopLog) {
+        tampilkanStatus(oopLog);
+        if (currentMedia != null) {
+            lblMiniJudul.setText(currentMedia.getJudul() + " • " + currentMedia.getPembuat());
+            lblMiniWaktu.setText(SpotifyPlayerPanel.formatWaktu(elapsedSec)
+                    + " / " + SpotifyPlayerPanel.formatWaktu(totalSec)
+                    + (isPlaying ? "  [Memutar]" : "  [Jeda]"));
+            miniProgress.setMaximum(Math.max(1, totalSec));
+            miniProgress.setValue(elapsedSec);
+            btnMiniPlay.setText(isPlaying ? "Jeda" : "Putar");
+            miniPlayerBar.setVisible(!"PLAYER".equals(tabAktif));
+        }
+    }
+
+    @Override
+    public void onBackToHome() {
+        pilihTab("BERANDA");
+    }
+
+    @Override
+    public void onRequestDownload(Media_Digital media) {
+        onUnduh(media);
     }
 
     @Override

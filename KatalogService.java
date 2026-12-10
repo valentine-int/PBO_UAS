@@ -116,7 +116,35 @@ public class KatalogService {
         return terhapus;
     }
 
-    // Polymorphism & Interface Dapat_Diputar
+    // Polymorphism & Interface Dapat_Diputar (memulai pemutaran tanpa langsung berhenti)
+    public String mulaiPutar(Media_Digital media) {
+        if (media instanceof Dapat_Diputar) {
+            Dapat_Diputar pemutar = (Dapat_Diputar) media;
+            return tangkapOutput(pemutar::putar);
+        }
+        return "\"" + media.getJudul() + "\" tidak mengimplementasikan interface Dapat_Diputar.";
+    }
+
+    // Polymorphism & Interface Dapat_Diputar (menghentikan pemutaran)
+    public String hentikanPutar(Media_Digital media) {
+        if (media instanceof Dapat_Diputar) {
+            Dapat_Diputar pemutar = (Dapat_Diputar) media;
+            return tangkapOutput(pemutar::berhenti);
+        }
+        return "\"" + media.getJudul() + "\" tidak mengimplementasikan interface Dapat_Diputar.";
+    }
+
+    // Ambil durasi media dalam detik dari subclass Video atau Audio
+    public int getDurasiDetik(Media_Digital media) {
+        if (media instanceof Video) {
+            return Math.max(60, ((Video) media).getDurasi() * 60);
+        } else if (media instanceof Audio) {
+            return Math.max(60, ((Audio) media).getDurasi() * 60);
+        }
+        return 180;
+    }
+
+    // Polymorphism & Interface Dapat_Diputar (versi ringkas putar + berhenti)
     public String putarMedia(Media_Digital media) {
         if (media instanceof Dapat_Diputar) {
             Dapat_Diputar pemutar = (Dapat_Diputar) media;
